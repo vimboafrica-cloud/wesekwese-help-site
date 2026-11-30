@@ -104,7 +104,7 @@ exports.handler = async (event) => {
           { role: "user", content: question },
         ],
         temperature: 0.2,
-        max_tokens: 400,
+        max_tokens: 800,
       }),
     });
 
