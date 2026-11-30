@@ -70,6 +70,11 @@
   .ask-ai-answer ul, .ask-ai-answer ol{ padding-left:1.3em; margin:0 0 10px; }
   .ask-ai-answer li{ margin-bottom:4px; }
   .ask-ai-answer strong{ color:var(--ink); }
+  .ask-ai-answer hr{ border:none; border-top:1px solid var(--line); margin:14px 0; }
+  .ask-ai-answer table{ border-collapse:collapse; width:100%; margin:0 0 10px; font-size:.92rem; }
+  .ask-ai-answer th, .ask-ai-answer td{ border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  .ask-ai-answer th{ background:var(--accent-soft); color:var(--accent-ink); }
+  .ask-ai-answer pre{ margin:0 0 10px; }
   .ask-ai-answer.error{ color:var(--warn); }
   .ask-ai-asked{ font-weight:600; color:var(--ink-soft); font-size:.83rem; margin:0 0 6px; }
 
@@ -287,18 +292,77 @@
   // never render the model's raw text as HTML directly.
   function inlineMd(s){
     return s
+      .replace(/`([^`]+?)`/g, "<code>$1</code>")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/__(.+?)__/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>");
   }
+  function isTableRow(line){ return /^\s*\|.*\|\s*$/.test(line); }
+  function isTableSep(line){ return /^\s*\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?\s*$/.test(line); }
+  function splitTableRow(line){
+    var t = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    return t.split("|").map(function(c){ return c.trim(); });
+  }
   function markdownLiteToHtml(raw){
-    var lines = escapeHtml(raw).split(/\r?\n/);
+    var escaped = escapeHtml(raw);
+
+    // Pull fenced code blocks out first so their contents are never mistaken for
+    // lists/headings/tables, and restore them verbatim (already escaped) at the end.
+    var blocks = [];
+    escaped = escaped.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function(_, _lang, code){
+      var token = "\u0000CODEBLOCK" + blocks.length + "\u0000";
+      blocks.push(code.replace(/\n$/, ""));
+      return token;
+    });
+
+    var lines = escaped.split(/\r?\n/);
     var html = "";
     var i = 0;
-    while (i < lines.length){
-      if (/^\s*$/.test(lines[i])){ i++; continue; }
 
-      if (/^\s*\d+\.\s+/.test(lines[i])){
+    while (i < lines.length){
+      var line = lines[i];
+
+      if (/^\s*$/.test(line)){ i++; continue; }
+
+      var codeMatch = line.match(/^\s*\u0000CODEBLOCK(\d+)\u0000\s*$/);
+      if (codeMatch){
+        html += "<pre><code>" + blocks[Number(codeMatch[1])] + "</code></pre>";
+        i++;
+        continue;
+      }
+
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){
+        html += "<hr>";
+        i++;
+        continue;
+      }
+
+      var heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+      if (heading){
+        html += "<p><strong>" + inlineMd(heading[1]) + "</strong></p>";
+        i++;
+        continue;
+      }
+
+      if (isTableRow(line) && i + 1 < lines.length && isTableSep(lines[i + 1])){
+        var header = splitTableRow(line);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && isTableRow(lines[i])){
+          rows.push(splitTableRow(lines[i]));
+          i++;
+        }
+        html += "<table><thead><tr>" +
+          header.map(function(c){ return "<th>" + inlineMd(c) + "</th>"; }).join("") +
+          "</tr></thead><tbody>" +
+          rows.map(function(r){
+            return "<tr>" + r.map(function(c){ return "<td>" + inlineMd(c) + "</td>"; }).join("") + "</tr>";
+          }).join("") +
+          "</tbody></table>";
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)){
         var items = [];
         while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])){
           items.push(inlineMd(lines[i].replace(/^\s*\d+\.\s+/, "")));
@@ -308,7 +372,7 @@
         continue;
       }
 
-      if (/^\s*[-*]\s+/.test(lines[i])){
+      if (/^\s*[-*]\s+/.test(line)){
         var bullets = [];
         while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])){
           bullets.push(inlineMd(lines[i].replace(/^\s*[-*]\s+/, "")));
@@ -319,7 +383,10 @@
       }
 
       var para = [];
-      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*\d+\.\s+/.test(lines[i]) && !/^\s*[-*]\s+/.test(lines[i])){
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*\u0000CODEBLOCK\d+\u0000\s*$/.test(lines[i]) &&
+             !/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) && !/^\s*#{1,6}\s+/.test(lines[i]) &&
+             !/^\s*\d+\.\s+/.test(lines[i]) && !/^\s*[-*]\s+/.test(lines[i]) &&
+             !(isTableRow(lines[i]) && i + 1 < lines.length && isTableSep(lines[i + 1]))){
         para.push(inlineMd(lines[i]));
         i++;
       }
