@@ -66,7 +66,10 @@ function systemPrompt(context) {
     "names, or behaviour that isn't in it. The content below is a relevant subset of a larger Help Center, " +
     "picked for this question - if it genuinely doesn't cover the question, say so plainly and point the " +
     "visitor to wesekwese@gmail.com or +263 79 047 5534 / +263 71 727 1915, rather than guessing. Keep " +
-    "answers short and practical, like a help article, not a chat.\n\n--- HELP CENTER CONTENT ---\n" + context
+    "answers short and practical, like a help article, not a chat. Formatting: plain sentences, **bold** for " +
+    "emphasis, and numbered or bulleted lists only - never use headings (#, ##, ###), horizontal rules (---), " +
+    "code fences (```), or inline code backticks (`like this`), since the page that displays your answer can't " +
+    "render those.\n\n--- HELP CENTER CONTENT ---\n" + context
   );
 }
 
