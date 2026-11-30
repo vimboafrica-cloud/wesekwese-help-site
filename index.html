@@ -64,7 +64,12 @@
   #askAiSubmit{ font:inherit; font-weight:600; padding:0 18px; height:40px; border-radius:10px; border:none;
     background:var(--accent); color:#fff; cursor:pointer; }
   #askAiSubmit:disabled{ opacity:.6; cursor:default; }
-  .ask-ai-answer{ margin-top:14px; padding-top:14px; border-top:1px solid var(--line); font-size:.95rem; color:var(--ink); white-space:pre-wrap; }
+  .ask-ai-answer{ margin-top:14px; padding-top:14px; border-top:1px solid var(--line); font-size:.95rem; color:var(--ink); }
+  .ask-ai-answer p{ margin:0 0 10px; }
+  .ask-ai-answer p:last-child{ margin-bottom:0; }
+  .ask-ai-answer ul, .ask-ai-answer ol{ padding-left:1.3em; margin:0 0 10px; }
+  .ask-ai-answer li{ margin-bottom:4px; }
+  .ask-ai-answer strong{ color:var(--ink); }
   .ask-ai-answer.error{ color:var(--warn); }
   .ask-ai-asked{ font-weight:600; color:var(--ink-soft); font-size:.83rem; margin:0 0 6px; }
 
@@ -277,6 +282,52 @@
   openFromHash();
 
   // ---- Ask our AI assistant ----
+  // The AI assistant's answer is plain-text markdown (it writes **bold**, numbered and
+  // bulleted lists). Escape it first, then turn just that lite markdown into real HTML -
+  // never render the model's raw text as HTML directly.
+  function inlineMd(s){
+    return s
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__(.+?)__/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+  function markdownLiteToHtml(raw){
+    var lines = escapeHtml(raw).split(/\r?\n/);
+    var html = "";
+    var i = 0;
+    while (i < lines.length){
+      if (/^\s*$/.test(lines[i])){ i++; continue; }
+
+      if (/^\s*\d+\.\s+/.test(lines[i])){
+        var items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])){
+          items.push(inlineMd(lines[i].replace(/^\s*\d+\.\s+/, "")));
+          i++;
+        }
+        html += "<ol><li>" + items.join("</li><li>") + "</li></ol>";
+        continue;
+      }
+
+      if (/^\s*[-*]\s+/.test(lines[i])){
+        var bullets = [];
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])){
+          bullets.push(inlineMd(lines[i].replace(/^\s*[-*]\s+/, "")));
+          i++;
+        }
+        html += "<ul><li>" + bullets.join("</li><li>") + "</li></ul>";
+        continue;
+      }
+
+      var para = [];
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*\d+\.\s+/.test(lines[i]) && !/^\s*[-*]\s+/.test(lines[i])){
+        para.push(inlineMd(lines[i]));
+        i++;
+      }
+      html += "<p>" + para.join("<br>") + "</p>";
+    }
+    return html;
+  }
+
   var askToggle = document.getElementById("askAiToggle");
   var askPanel = document.getElementById("askAiPanel");
   var askForm = document.getElementById("askAiForm");
@@ -325,8 +376,8 @@
         if (!result.ok || !result.data.answer){
           throw new Error((result.data && result.data.error) || "The AI assistant is unavailable right now.");
         }
-        askAnswer.innerHTML = '<p class="ask-ai-asked">You asked: ' + escapeHtml(q) + '</p><p>' +
-          escapeHtml(result.data.answer).replace(/\n/g, "<br>") + "</p>";
+        askAnswer.innerHTML = '<p class="ask-ai-asked">You asked: ' + escapeHtml(q) + '</p>' +
+          markdownLiteToHtml(result.data.answer);
       })
       .catch(function(err){
         askAnswer.className = "ask-ai-answer error";
