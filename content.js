@@ -274,6 +274,19 @@ const FAQS = [
       Excel dropped), Wese~Kwese suggests who it probably was by name.</p>`,
     tags: "opening balances pre-existing debt starting out migrating from before already paid",
   },
+  {
+    id: "opening-balances-carry-forward",
+    category: "Fees & payments",
+    q: "Does the next term's invoice automatically include what's still owed from an earlier term?",
+    a: `<p>No - every term's invoice stands on its own, for that term's fee amount only. An unpaid 3rd Term 2026
+      invoice and a 1st Term 2027 invoice are two separate records; the new one is never increased by what's
+      still owing on the old one.</p>
+    <p>This is deliberate: it keeps a historical term's debt tied to the historical fee rate that actually
+      applied back then, rather than blending it into a different term's figures. Nothing is lost - an unpaid
+      invoice from any past term keeps showing up under <b>Invoices → Debtors</b> for that term for as long
+      as it's unpaid, however many terms have passed since.</p>`,
+    tags: "carry forward balance next term automatic combined total owing cumulative",
+  },
 
   {
     id: "sundry-charges",
@@ -757,6 +770,58 @@ CREATE DATABASE schoolfees OWNER schoolfees;</pre>
       something else on that PC already uses it. Other PCs reach the server at
       <code>http://&lt;server-PC-name&gt;:&lt;port&gt;/</code>.`,
     tags: "port number address url",
+  },
+  {
+    id: "net-tailscale-which-address",
+    category: "Networking & remote access",
+    q: "Which Tailscale address do I type in - mine, or the server's?",
+    a: `<p>The <b>server PC's</b> Tailscale address, never your own device's. Each device on your Tailscale
+      account (also called a tailnet) has its own address - your phone's address is only for other devices to
+      reach <i>your phone</i>, the same way your own phone number isn't what you dial to call yourself.</p>
+    <p>Open <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">the Tailscale
+      admin console</a> (or the Tailscale app on any device, signed into the same account) and find the
+      <b>server PC's</b> name in the machine list - that's the address to use, either its
+      <code>name.tailXXXXX.ts.net</code> MagicDNS name or its <code>100.x.x.x</code> address, followed by
+      <code>:&lt;port&gt;</code> (usually <code>8000</code>), e.g. <code>http://100.90.157.124:8000/</code>.</p>`,
+    tags: "tailscale address which ip wrong phone own address magicdns",
+  },
+  {
+    id: "net-tailscale-not-loading",
+    category: "Networking & remote access",
+    q: "Tailscale is connected on my phone but Wese~Kwese still won't load - what do I check?",
+    a: `<ol>
+      <li>Make sure you're using the <b>server PC's</b> Tailscale address, not your phone's own (see above).</li>
+      <li>Open <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">the Tailscale
+        admin console</a> and check the server PC's own row. If it shows a grey dot and a "last seen" time
+        instead of a green "Connected" dot, the <b>server PC itself</b> has dropped off Tailscale - it's asleep,
+        shut down, lost power, or lost its own network connection. This isn't something Wese~Kwese can fix from
+        your phone: someone needs to check the server PC in person (wake it, check its power and Wi-Fi/network,
+        confirm Tailscale is still running on it) before anything will load.</li>
+      <li>If the server PC shows "Connected" in Tailscale but the page still won't load, on that server PC run
+        <b>Start Menu → Wese~Kwese → “Allow remote access to Wese~Kwese (Tailscale)”</b>
+        again - it re-opens the firewall for Tailscale traffic and restarts the server, which clears most
+        cases of this.</li>
+      <li>Still stuck? Confirm the server PC can load its own server locally first
+        (<code>http://localhost:&lt;port&gt;/</code> in a browser on that PC) - if that doesn't work either, the
+        server itself has stopped; see “The app won't load / the server isn't responding” under
+        Troubleshooting.</li>
+    </ol>`,
+    tags: "tailscale not loading cant connect remote phone blank page timeout",
+  },
+  {
+    id: "net-tailscale-android-battery",
+    category: "Networking & remote access",
+    q: "My Android phone (especially Samsung) keeps dropping its Tailscale connection",
+    a: `<p>This is Android's own battery management, not a Wese~Kwese or Tailscale fault - Samsung's One UI in
+      particular is aggressive about putting background apps to sleep, which silently disconnects Tailscale
+      without any warning on screen.</p>
+    <p>On the phone: <b>Settings → Apps → Tailscale → Battery</b> → set to
+      <b>Unrestricted</b>. Also turn off “Put app to sleep” / remove Tailscale from any
+      “Sleeping apps” or “Deep sleeping apps” list (wording varies by phone/Android version),
+      and allow it background activity if offered. Also check no other VPN app is active at the same time -
+      Android only allows one VPN connection running at once, so a work VPN or ad-blocking app can silently
+      block Tailscale.</p>`,
+    tags: "samsung android battery optimization disconnect tailscale sleep vpn background",
   },
 
   // ---------- Users, sign-in & passwords ----------
